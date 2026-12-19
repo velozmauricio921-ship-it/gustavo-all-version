@@ -1,0 +1,102 @@
+name: Build Gusz7 Xits IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      auth_profile_id:
+        description: ID del perfil activo en el servidor; Gusz7 Xits usa gusz
+        required: true
+        default: gusz
+        type: string
+      entitlement_profile:
+        description: Perfil de firmas disponible para hotd0g
+        required: true
+        default: app-group
+        type: choice
+        options:
+          - app-group
+          - hotd0g
+
+jobs:
+  build:
+    name: Build iOS IPA
+    runs-on: macos-15-intel
+    permissions:
+      actions: write
+      contents: read
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare scripts
+        run: |
+          chmod +x build.sh
+          chmod +x tests/*.sh
+
+      - name: Verify patch sources
+        run: |
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Info.plist)" = "Gusz7 Xits"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' Info.plist)" = "Gusz7 Xits"
+          test -s icons/AppIcon1024.png
+          test -f WQPatch.h
+          test -f WQPatch.m
+          test -f WQPatchCrypto.h
+          test -f WQPatchCrypto.m
+          grep -q 'WQPatchCrypto\.m' build.sh
+          grep -q 'WQPatch\.m' build.sh
+          test -d Resources/Preloaded || mkdir -p Resources/Preloaded
+          if ! find Resources/Preloaded -type f \( -name '*.dm' -o -name '*.3105' \) -print -quit | grep -q .; then
+            echo "::notice::No preloaded patch package found; remote package synchronization remains available"
+          fi
+          test -f WQAuthGate.h
+          test -f WQAuthGate.m
+          grep -q 'WQAuthGate\.m' build.sh
+
+      - name: Cleanup old workflow artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Removing old Actions artifacts to free storage..."
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts" --jq '.artifacts[].id' |
+            while read -r artifact_id; do
+              if [ -n "$artifact_id" ]; then
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1 || true
+              fi
+            done
+
+      - name: Build IPA
+        env:
+          WQ_ENTITLEMENTS: ${{ inputs.entitlement_profile == 'hotd0g' && 'entitlements-hotd0g.plist' || 'entitlements.plist' }}
+          WQFILES_FINAL_IPA: Gusz7-Xits.ipa
+          WQFILES_TROLLSTORE_IPA: Gusz7-Xits-trollstore.tipa
+          WQ_SKIP_PREFLIGHT: "1"
+          WQ_AUTH_API_URL: ${{ vars.WQ_AUTH_API_URL || secrets.WQ_AUTH_API_URL }}
+          WQ_AUTH_PROFILE_ID: ${{ inputs.auth_profile_id }}
+        run: ./build.sh
+
+      - name: Verify Gusz7 Xits branding
+        run: |
+          check_dir=$(mktemp -d)
+          trap 'rm -rf "$check_dir"' EXIT
+          unzip -q Gusz7-Xits.ipa -d "$check_dir"
+          app="$check_dir/Payload/WQFiles.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")" = "Gusz7 Xits"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Info.plist")" = "Gusz7 Xits"
+          cmp -s icons/AppIcon1024.png "$app/AppIcon1024.png"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gusz7-Xits
+          path: Gusz7-Xits.ipa
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload TrollStore TIPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gusz7-Xits-trollstore
+          path: Gusz7-Xits-trollstore.tipa
+          retention-days: 1
+          if-no-files-found: error
