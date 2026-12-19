@@ -1153,7 +1153,7 @@ typedef NS_ENUM(NSInteger, WQPatchPickerMode) { WQPatchPickerDM, WQPatchPicker31
     statusTitle.text = WQLocalized(@"Device Status").uppercaseString;
     statusTitle.textColor = [UIColor colorWithRed:0.94 green:0.16 blue:0.22 alpha:1.0];
     statusTitle.font = [UIFont systemFontOfSize:10 weight:UIFontWeightBold];
-    statusTitle.adjustsFontForContentSizeCategory = YES;
+    statusTitle.adjustsFontSizeToFitWidth = YES;
 
     NSString *deviceLine = wq_device_line();
     NSRange osMarker = [deviceLine rangeOfString:@" · iOS "];
@@ -1277,7 +1277,7 @@ typedef NS_ENUM(NSInteger, WQPatchPickerMode) { WQPatchPickerDM, WQPatchPicker31
     keyTimeLeading.axis = UILayoutConstraintAxisHorizontal;
     keyTimeLeading.alignment = UIStackViewAlignmentCenter;
     keyTimeLeading.spacing = 9;
-    UIStackView *keyTimeRow = [[UIStackView alloc] initWithArrangedSubviews:@[keyTimeLeading, keyTimeSpacer, keyTimeValue]];
+    UIStackView *keyTimeRow = [[UIStackView alloc] initWithArrangedSubviews:@[ keyTimeLeading, keyTimeSpacer, keyTimeValue]];
     keyTimeRow.axis = UILayoutConstraintAxisHorizontal;
     keyTimeRow.alignment = UIStackViewAlignmentCenter;
     keyTimeRow.spacing = 8;
@@ -1502,10 +1502,9 @@ typedef NS_ENUM(NSInteger, WQPatchPickerMode) { WQPatchPickerDM, WQPatchPicker31
     card.layer.borderColor = [UIColor colorWithRed:0.94 green:0.16 blue:0.22 alpha:0.82].CGColor;
     card.clipsToBounds = YES;
 
-    UIImage *backgroundImage = _cardBackgroundImage;
-        NSString *packageImagePath = wq_patch_server_image_cache_path(patch[@"serverPackageID"], patch[@"serverImageExtension"]);
-        UIImage *packageImage = packageImagePath.length ? [UIImage imageWithContentsOfFile:packageImagePath] : nil;
-        UIImage *backgroundImage = packageImage ?: _cardBackgroundImage;
+    NSString *packageImagePath = wq_patch_server_image_cache_path(patch[@"serverPackageID"], patch[@"serverImageExtension"]);
+    UIImage *packageImage = packageImagePath.length ? [UIImage imageWithContentsOfFile:packageImagePath] : nil;
+    UIImage *backgroundImage = packageImage ?: _cardBackgroundImage;
     if (UIAccessibilityIsReduceMotionEnabled() && backgroundImage.images.count)
         backgroundImage = backgroundImage.images.firstObject;
     UIImageView *background = [[UIImageView alloc] initWithImage:backgroundImage];
@@ -1616,7 +1615,7 @@ typedef NS_ENUM(NSInteger, WQPatchPickerMode) { WQPatchPickerDM, WQPatchPicker31
         [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
         [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
         [content.topAnchor constraintEqualToAnchor:card.topAnchor constant:15],
-        [content.bottomAnchor constraintLessThanOrEqualToAnchor:card.bottomAnchor constant:-14],
+        [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-14],
     ]];
     return card;
 }
